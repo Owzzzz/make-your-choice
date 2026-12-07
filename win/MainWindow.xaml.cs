@@ -103,8 +103,9 @@ namespace MakeYourChoice
     {
         private const string DiscordUrl = "https://discord.gg/xEMyAA8gn8";
         private const string Repo = "make-your-choice"; // Repository name
-        private string Developer; // Fetched from API
-        private string RepoUrl => Developer != null ? $"https://github.com/{Developer}/{Repo}" : null;
+        private const string RepoOwner = "Owzzzz"; // Fork that hosts the releases and update checks
+        private string Developer; // Original developer, fetched from the API for attribution
+        private string RepoUrl => $"https://github.com/{RepoOwner}/{Repo}";
         private static readonly string CurrentVersion = LoadVersion();
 
         private class VersionInfo
@@ -1052,24 +1053,13 @@ namespace MakeYourChoice
 
         private void OnGitHub(object sender, RoutedEventArgs e)
         {
-            if (RepoUrl == null)
-            {
-                MessageBox.Show(this,
-                    "Unable to open repository.\n\nThe application was unable to fetch the git identity and therefore couldn't determine the repository URL.\n\nThis may be due to network issues or GitHub API issues.\nAn update to fix this issue has most likely been released, please check manually by joining the Discord server or doing a web search.",
-                    "Repository",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
-            else
-            {
-                var result = MessageBox.Show(this,
-                    "Pressing \"OK\" will open the project's public repository.\n\nPlease star the repository if you are able to do so as it increases awareness of the project! <3",
-                    "Repository",
-                    MessageBoxButton.OKCancel,
-                    MessageBoxImage.Information);
-                if (result == MessageBoxResult.OK)
-                    OpenUrl(RepoUrl);
-            }
+            var result = MessageBox.Show(this,
+                "Pressing \"OK\" will open the project's public repository.\n\nPlease star the repository if you are able to do so as it increases awareness of the project! <3",
+                "Repository",
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Information);
+            if (result == MessageBoxResult.OK)
+                OpenUrl(RepoUrl);
         }
 
         private void OnAbout(object sender, RoutedEventArgs e) =>
@@ -1078,8 +1068,7 @@ namespace MakeYourChoice
         // Sidebar Update button: only visible once a check has found a newer release.
         private void OnUpdateNow(object sender, RoutedEventArgs e)
         {
-            if (Developer != null)
-                OpenUrl($"https://github.com/{Developer}/{Repo}/releases/latest");
+            OpenUrl($"{RepoUrl}/releases/latest");
         }
 
         // ── Firewall / hard lock helpers ────────────────────────────
@@ -2144,27 +2133,12 @@ namespace MakeYourChoice
                 && DateTime.TryParse(_autoUpdateCheckPausedUntil, out var pausedUntil)
                 && DateTime.Now < pausedUntil;
 
-            if (Developer == null)
-            {
-                // A silent startup check must stay silent when GitHub is unreachable or
-                // rate-limited. The manual button still surfaces the failure.
-                if (!silent)
-                {
-                    MessageBox.Show(this,
-                        "Unable to check for updates.\n\nThe application was unable to fetch the git identity and therefore couldn't determine the repository URL.\n\nThis may be due to network issues or GitHub API issues.\nAn update to fix this issue has most likely been released, please check manually by joining the Discord server or doing a web search.",
-                        "Check For Updates",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                }
-                return;
-            }
-
             try
             {
                 using var client = new HttpClient();
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("MakeYourChoice/1.0");
-                // fetch all releases
-                var url = $"https://api.github.com/repos/{Developer}/{Repo}/releases";
+                // fetch all releases from the fork that hosts the builds
+                var url = $"https://api.github.com/repos/{RepoOwner}/{Repo}/releases";
 
                 using var stream = await client.GetStreamAsync(url);
                 using var doc = await JsonDocument.ParseAsync(stream);
@@ -2206,7 +2180,7 @@ namespace MakeYourChoice
                     {
                         if (updateNow)
                         {
-                            OpenUrl($"https://github.com/{Developer}/{Repo}/releases/latest");
+                            OpenUrl($"{RepoUrl}/releases/latest");
                         }
                         else
                         {

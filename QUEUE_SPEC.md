@@ -116,4 +116,6 @@ Scope: display Killer and Survivor queue times for every selectable region. Do *
   - the tray matches the preferred row;
   - blocking the API or disconnecting the network degrades gracefully;
   - no hosts-file or firewall behavior changed.
-- No automated test suite exists.
+- Automated tests live in `tests/MakeYourChoice.Tests/` (xUnit) and cover `DbqClient`, `HostsFile`, `TrafficSniffer`, and `RegionCatalog`:
+  - `dotnet test tests/MakeYourChoice.Tests/MakeYourChoice.Tests.csproj --nologo -v quiet`
+  - CI (`.github/workflows/ci.yml`) builds and tests on every pull request.
